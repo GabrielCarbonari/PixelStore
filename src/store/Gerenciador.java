@@ -1,0 +1,612 @@
+package store;
+import java.util.ArrayList;
+import java.util.Scanner;
+import java.time.LocalDate;
+
+public class Gerenciador {
+	private Estoque estoque;
+	private ArrayList<Pedido> historicoVendas;
+	private ArrayList<Cliente> clientes;
+	private ArrayList<Reposicao> historicoReposicoes;
+	private Persistencia persistencia;
+	private Scanner scanner;
+
+	public Gerenciador() {
+		this.estoque = new Estoque();
+		this.historicoVendas = new ArrayList<>();
+		this.clientes = new ArrayList<>();
+		this.historicoReposicoes = new ArrayList<>();
+		this.persistencia = new Persistencia();
+		this.scanner = new Scanner(System.in);
+	}
+
+	public void menu() {
+		int opcao;
+		do {
+			System.out.println("\n=== PIXEL STORE - SISTEMA DE GESTÃO ===");
+			System.out.println("1 - Cadastrar Produto");
+			System.out.println("2 - Listar Todos os Produtos");
+			System.out.println("3 - Atualizar Estoque");
+			System.out.println("4 - Listar Estoque Baixo");
+			System.out.println("5 - Iniciar Venda");
+			System.out.println("6 - Ver Histórico de Vendas");
+			System.out.println("7 - Buscar Produto");
+			System.out.println("8 - Gerar Relatórios");
+			System.out.println("9 - Registrar Reposição");
+			System.out.println("10 - Gerenciar Clientes");
+			System.out.println("11 - Salvar Dados");
+			System.out.println("12 - Carregar Dados");
+			System.out.println("13 - Sair");
+			System.out.print("Escolha uma opção: ");
+			opcao = scanner.nextInt();
+			scanner.nextLine();
+
+			switch (opcao) {
+				case 1:
+					cadastrarProduto();
+					break;
+				case 2:
+					listarProdutos();
+					break;
+				case 3:
+					atualizarEstoque();
+					break;
+				case 4:
+					listarEstoqueBaixo();
+					break;
+				case 5:
+					iniciarVenda();
+					break;
+				case 6:
+					verHistoricoVendas();
+					break;
+				case 7:
+					buscarProduto();
+					break;
+				case 8:
+					menuRelatorios();
+					break;
+				case 9:
+					registrarReposicao();
+					break;
+				case 10:
+					menuClientes();
+					break;
+				case 11:
+					salvarDados();
+					break;
+				case 12:
+					carregarDados();
+					break;
+				case 13:
+					System.out.println("Saindo do sistema...");
+					break;
+				default:
+					System.out.println("Opção inválida!");
+			}
+		} while (opcao != 13);
+	}
+
+	private void cadastrarProduto() {
+		System.out.println("\n=== CADASTRAR PRODUTO ===");
+		System.out.print("Nome do produto: ");
+		String nome = scanner.nextLine();
+
+		System.out.print("Categoria (Acessório, Jogo, ActionFigure, Console, Camiseta): ");
+		String categoria = scanner.nextLine();
+
+		System.out.print("Preço: ");
+		double preco = scanner.nextDouble();
+
+		int codigo = gerarCodigoUnico();
+		System.out.println("Código do produto gerado: " + codigo);
+
+		System.out.print("Quantidade inicial: ");
+		int quantidade = scanner.nextInt();
+		scanner.nextLine();
+
+		try {
+			ProdutoAbstrato p = null;
+			String categoriaNormalizada = ProdutoAbstrato.normalizarString(categoria);
+			switch (categoriaNormalizada) {
+				case "jogo":
+					System.out.print("Console: ");
+					String plataforma = scanner.nextLine();
+					p = new Jogo(nome, categoria, preco, codigo, quantidade, plataforma);
+					break;
+				case "console":
+					System.out.print("Geração: ");
+					String geracao = scanner.nextLine();
+					p = new Console(nome, categoria, preco, codigo, quantidade, geracao);
+					break;
+				case "acessorio":
+					System.out.print("Tipo: ");
+					String tipo = scanner.nextLine();
+					p = new Acessorio(nome, categoria, preco, codigo, quantidade, tipo);
+					break;
+				case "actionfigure":
+					System.out.print("Franquia: ");
+					String franquia = scanner.nextLine();
+					p = new ActionFigure(nome, categoria, preco, codigo, quantidade, franquia);
+					break;
+				case "camiseta":
+					System.out.print("Tamanho: ");
+					String tamanho = scanner.nextLine();
+					p = new Camiseta(nome, categoria, preco, codigo, quantidade, tamanho);
+					break;
+				default:
+					System.out.println("Categoria inválida");
+					return;
+			}
+			estoque.adicionarProduto(p, quantidade);
+		} catch (CodigoDuplicadoException e) {
+			System.out.println("Erro: " + e.getMessage());
+		}
+	}
+
+	private void listarProdutos() {
+		System.out.println();
+		estoque.listarEstoque();
+	}
+
+	private void atualizarEstoque() {
+		System.out.println("\n=== ATUALIZAR ESTOQUE ===");
+		System.out.print("Código do produto: ");
+		int codigo = scanner.nextInt();
+
+		System.out.print("Quantidade a adicionar (use negativo para remover): ");
+		int qtd = scanner.nextInt();
+		scanner.nextLine();
+
+		estoque.atualizarQuantidade(codigo, qtd);
+	}
+
+	private void listarEstoqueBaixo() {
+		System.out.println("\n=== ESTOQUE BAIXO ===");
+		System.out.print("Defina o limite: ");
+		int limite = scanner.nextInt();
+		scanner.nextLine(); 
+
+		estoque.listarEstoqueBaixo(limite);
+	}
+
+	private void iniciarVenda() {
+		System.out.println("\n=== INICIAR VENDA ===");
+		System.out.print("CPF do cliente: ");
+		String cpf = scanner.nextLine();
+
+		Cliente cliente = null;
+		for (Cliente c : clientes) {
+			if (c.getCpf().equals(cpf)) {
+				cliente = c;
+				break;
+			}
+		}
+
+		if (cliente == null) {
+			System.out.print("Cliente não encontrado. Deseja cadastrar? (1-Sim, 2-Não): ");
+			int op = scanner.nextInt();
+			scanner.nextLine();
+			if (op == 1) {
+				System.out.print("Nome: ");
+				String nome = scanner.nextLine();
+				System.out.print("Telefone: ");
+				String telefone = scanner.nextLine();
+				cliente = new Cliente(nome, cpf, telefone);
+				clientes.add(cliente);
+			} else {
+				System.out.println("Venda cancelada");
+				return;
+			}
+		}
+
+		try {
+			Pedido pedido = new Pedido(cliente);
+			int opcao = 1;
+			do {
+				System.out.print("Código do produto (0 para finalizar): ");
+				int codigo = scanner.nextInt();
+
+				if (codigo == 0) {
+					break;
+				}
+
+				System.out.print("Quantidade: ");
+				int qtd = scanner.nextInt();
+				scanner.nextLine();
+
+				ProdutoAbstrato p = estoque.buscarProduto(codigo);
+				if (p == null) {
+					throw new ProdutoNaoEncontradoException("Produto não encontrado");
+				}
+
+				if (!estoque.verificarEstoque(codigo, qtd)) {
+					throw new EstoqueInsuficienteException("Estoque insuficiente");
+				}
+
+				pedido.adicionarItem(p, qtd);
+				System.out.println("Item adicionado ao pedido!");
+
+				System.out.print("Adicionar mais itens? (1-Sim, 2-Não): ");
+				opcao = scanner.nextInt();
+				scanner.nextLine();
+			} while (opcao == 1);
+
+			if (pedido.getItens().isEmpty()) {
+				System.out.println("Pedido cancelado - nenhum item adicionado");
+				return;
+			}
+
+			pedido.calcularTotal();
+			pedido.mostrarPedido();
+
+			System.out.print("Confirmar venda? (1-Sim, 2-Não): ");
+			int confirmar = scanner.nextInt();
+			scanner.nextLine();
+
+			if (confirmar == 1) {
+				for (ItemPedido item : pedido.getItens()) {
+					int codigo = item.getProduto().getCodigoProduto();
+					int qtd = item.getQuantidade();
+					estoque.atualizarQuantidade(codigo, -qtd);
+					estoque.marcarComoVendido(codigo);
+				}
+
+				cliente.adicionarCompra(pedido);
+				historicoVendas.add(pedido);
+				System.out.println("Venda realizada com sucesso!");
+			} else {
+				System.out.println("Venda cancelada");
+			}
+		} catch (ProdutoNaoEncontradoException e) {
+			System.out.println("Erro: " + e.getMessage());
+		} catch (EstoqueInsuficienteException e) {
+			System.out.println("Erro: " + e.getMessage());
+		}
+	}
+
+	private void verHistoricoVendas() {
+		System.out.println("\n=== HISTÓRICO DE VENDAS ===");
+		if (historicoVendas.isEmpty()) {
+			System.out.println("Nenhuma venda registrada");
+			return;
+		}
+
+		for (int i = 0; i < historicoVendas.size(); i++) {
+			System.out.println("Venda #" + (i + 1) + ":");
+			historicoVendas.get(i).mostrarPedido();
+			System.out.println();
+		}
+	}
+
+	private void buscarProduto() {
+		System.out.println("\n=== BUSCAR PRODUTO ===");
+		System.out.println("1 - Por código");
+		System.out.println("2 - Por nome");
+		System.out.print("Escolha: ");
+		int op = scanner.nextInt();
+		scanner.nextLine();
+
+		try {
+			if (op == 1) {
+				System.out.print("Código: ");
+				int codigo = scanner.nextInt();
+				scanner.nextLine();
+				ProdutoAbstrato p = estoque.buscarProduto(codigo);
+				if (p == null) {
+					throw new ProdutoNaoEncontradoException("Produto não encontrado");
+				}
+				p.renderizarProduto();
+			} else if (op == 2) {
+				System.out.print("Nome: ");
+				String nome = scanner.nextLine();
+				String nomeNormalizado = ProdutoAbstrato.normalizarString(nome);
+				System.out.println("Produtos encontrados:");
+				for (int i = 0; i < estoque.getListaProdutos().size(); i++) {
+					if (ProdutoAbstrato.normalizarString(estoque.getListaProdutos().get(i).getNome()).contains(nomeNormalizado)) {
+						estoque.getListaProdutos().get(i).renderizarProduto();
+						System.out.println();
+					}
+				}
+			}
+		} catch (ProdutoNaoEncontradoException e) {
+			System.out.println("Erro: " + e.getMessage());
+		}
+	}
+
+	private void menuRelatorios() {
+		int opcao;
+		do {
+			System.out.println("\n=== RELATÓRIOS ===");
+			System.out.println("1 - Produtos vendidos em período");
+			System.out.println("2 - Faturamento em período");
+			System.out.println("3 - Produtos mais vendidos");
+			System.out.println("4 - Produtos por categoria");
+			System.out.println("5 - Vendas por cliente");
+			System.out.println("6 - Histórico de produto");
+			System.out.println("7 - Voltar");
+			System.out.print("Escolha: ");
+			opcao = scanner.nextInt();
+			scanner.nextLine();
+
+			switch (opcao) {
+				case 1:
+					relatorioProdutosVendidosPeriodo();
+					break;
+				case 2:
+					relatorioFaturamentoPeriodo();
+					break;
+				case 3:
+					relatorioProdutosMaisVendidos();
+					break;
+				case 4:
+					relatorioProdutosPorCategoria();
+					break;
+				case 5:
+					relatorioVendasPorCliente();
+					break;
+				case 6:
+					relatorioHistoricoProduto();
+					break;
+				case 7:
+					break;
+				default:
+					System.out.println("Opção inválida");
+			}
+		} while (opcao != 7);
+	}
+
+	private void relatorioProdutosVendidosPeriodo() {
+		System.out.println("\n=== PRODUTOS VENDIDOS EM PERÍODO ===");
+		System.out.print("Data início (YYYY-MM-DD): ");
+		String inicioStr = scanner.nextLine();
+		System.out.print("Data fim (YYYY-MM-DD): ");
+		String fimStr = scanner.nextLine();
+
+		LocalDate inicio = LocalDate.parse(inicioStr);
+		LocalDate fim = LocalDate.parse(fimStr);
+
+		System.out.println("Produtos vendidos:");
+		for (Pedido pedido : historicoVendas) {
+			LocalDate dataPedido = pedido.getDataHora().toLocalDate();
+			if (!dataPedido.isBefore(inicio) && !dataPedido.isAfter(fim)) {
+				for (ItemPedido item : pedido.getItens()) {
+					System.out.println("- " + item.getProduto().getNome() + " (Qtd: " + item.getQuantidade() + ")");
+				}
+			}
+		}
+	}
+
+	private void relatorioFaturamentoPeriodo() {
+		System.out.println("\n=== FATURAMENTO EM PERÍODO ===");
+		System.out.print("Data início (YYYY-MM-DD): ");
+		String inicioStr = scanner.nextLine();
+		System.out.print("Data fim (YYYY-MM-DD): ");
+		String fimStr = scanner.nextLine();
+
+		LocalDate inicio = LocalDate.parse(inicioStr);
+		LocalDate fim = LocalDate.parse(fimStr);
+
+		double total = 0;
+		for (Pedido pedido : historicoVendas) {
+			LocalDate dataPedido = pedido.getDataHora().toLocalDate();
+			if (!dataPedido.isBefore(inicio) && !dataPedido.isAfter(fim)) {
+				total += pedido.getValorTotal();
+			}
+		}
+		System.out.println("Faturamento total: R$ " + total);
+	}
+
+	private void relatorioProdutosMaisVendidos() {
+		System.out.println("\n=== PRODUTOS MAIS VENDIDOS ===");
+		System.out.print("Top quantos? ");
+		int top = scanner.nextInt();
+		scanner.nextLine();
+
+		java.util.Map<String, Integer> vendasPorProduto = new java.util.HashMap<>();
+		for (Pedido pedido : historicoVendas) {
+			for (ItemPedido item : pedido.getItens()) {
+				String nome = item.getProduto().getNome();
+				vendasPorProduto.put(nome, vendasPorProduto.getOrDefault(nome, 0) + item.getQuantidade());
+			}
+		}
+
+		vendasPorProduto.entrySet().stream()
+			.sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+			.limit(top)
+			.forEach(entry -> System.out.println(entry.getKey() + ": " + entry.getValue() + " unidades"));
+	}
+
+	private void relatorioProdutosPorCategoria() {
+		System.out.println("\n=== PRODUTOS POR CATEGORIA ===");
+		System.out.print("Categoria: ");
+		String categoria = scanner.nextLine();
+		String categoriaNormalizada = ProdutoAbstrato.normalizarString(categoria);
+
+		for (int i = 0; i < estoque.getListaProdutos().size(); i++) {
+			if (ProdutoAbstrato.normalizarString(estoque.getListaProdutos().get(i).getCategoria()).equals(categoriaNormalizada)) {
+				estoque.getListaProdutos().get(i).renderizarProduto();
+				System.out.println();
+			}
+		}
+	}
+
+	private void relatorioVendasPorCliente() {
+		System.out.println("\n=== VENDAS POR CLIENTE ===");
+		System.out.print("CPF do cliente: ");
+		String cpf = scanner.nextLine();
+
+		for (Cliente cliente : clientes) {
+			if (cliente.getCpf().equals(cpf)) {
+				System.out.println("Cliente: " + cliente.getNome());
+				System.out.println("Total de compras: " + cliente.getHistoricoCompras().size());
+				double totalGasto = 0;
+				for (Pedido pedido : cliente.getHistoricoCompras()) {
+					totalGasto += pedido.getValorTotal();
+				}
+				System.out.println("Total gasto: R$ " + totalGasto);
+				return;
+			}
+		}
+		System.out.println("Cliente não encontrado");
+	}
+
+	private void relatorioHistoricoProduto() {
+		System.out.println("\n=== HISTÓRICO DE PRODUTO ===");
+		System.out.print("Código do produto: ");
+		int codigo = scanner.nextInt();
+		scanner.nextLine();
+
+		try {
+			ProdutoAbstrato produto = estoque.buscarProduto(codigo);
+			if (produto == null) {
+				throw new ProdutoNaoEncontradoException("Produto não encontrado");
+			}
+
+			System.out.println("Produto: " + produto.getNome());
+			System.out.println("Vendas envolvendo este produto:");
+			for (Pedido pedido : historicoVendas) {
+				for (ItemPedido item : pedido.getItens()) {
+					if (item.getProduto().getCodigoProduto() == codigo) {
+						System.out.println("- Data: " + pedido.getDataHora() + ", Qtd: " + item.getQuantidade());
+					}
+				}
+			}
+		} catch (ProdutoNaoEncontradoException e) {
+			System.out.println("Erro: " + e.getMessage());
+		}
+	}
+
+	private void registrarReposicao() {
+		System.out.println("\n=== REGISTRAR REPOSIÇÃO ===");
+		System.out.print("Fornecedor: ");
+		String fornecedor = scanner.nextLine();
+
+		try {
+			Reposicao reposicao = new Reposicao(fornecedor);
+			int opcao = 1;
+			do {
+				System.out.print("Código do produto (0 para finalizar): ");
+				int codigo = scanner.nextInt();
+
+				if (codigo == 0) {
+					break;
+				}
+
+				System.out.print("Quantidade: ");
+				int qtd = scanner.nextInt();
+				scanner.nextLine();
+
+				ProdutoAbstrato p = estoque.buscarProduto(codigo);
+				if (p == null) {
+					System.out.println("Produto não encontrado");
+					continue;
+				}
+
+				reposicao.adicionarItem(p, qtd);
+				estoque.atualizarQuantidade(codigo, qtd);
+				System.out.println("Item adicionado!");
+
+				System.out.print("Adicionar mais itens? (1-Sim, 2-Não): ");
+				opcao = scanner.nextInt();
+				scanner.nextLine();
+			} while (opcao == 1);
+
+			historicoReposicoes.add(reposicao);
+			reposicao.mostrarReposicao();
+			System.out.println("Reposição registrada!");
+		} catch (IllegalArgumentException e) {
+			System.out.println("Erro: " + e.getMessage());
+		}
+	}
+
+	private void menuClientes() {
+		int opcao;
+		do {
+			System.out.println("\n=== GERENCIAR CLIENTES ===");
+			System.out.println("1 - Cadastrar cliente");
+			System.out.println("2 - Listar clientes");
+			System.out.println("3 - Voltar");
+			System.out.print("Escolha: ");
+			opcao = scanner.nextInt();
+			scanner.nextLine();
+
+			switch (opcao) {
+				case 1:
+					cadastrarCliente();
+					break;
+				case 2:
+					listarClientes();
+					break;
+				case 3:
+					break;
+				default:
+					System.out.println("Opção inválida");
+			}
+		} while (opcao != 3);
+	}
+
+	private void cadastrarCliente() {
+		System.out.println("\n=== CADASTRAR CLIENTE ===");
+		System.out.print("Nome: ");
+		String nome = scanner.nextLine();
+		System.out.print("CPF: ");
+		String cpf = scanner.nextLine();
+		System.out.print("Telefone: ");
+		String telefone = scanner.nextLine();
+
+		Cliente cliente = new Cliente(nome, cpf, telefone);
+		clientes.add(cliente);
+		System.out.println("Cliente cadastrado!");
+	}
+
+	private void listarClientes() {
+		System.out.println("\n=== LISTA DE CLIENTES ===");
+		if (clientes.isEmpty()) {
+			System.out.println("Nenhum cliente cadastrado");
+			return;
+		}
+		for (Cliente cliente : clientes) {
+			cliente.mostrarCliente();
+			System.out.println();
+		}
+	}
+
+	private void salvarDados() {
+		System.out.println("\n=== SALVAR DADOS ===");
+		persistencia.salvarProdutos(estoque.getListaProdutos(), "produtos.csv");
+		persistencia.salvarClientes(clientes, "clientes.csv");
+		persistencia.salvarPedidos(historicoVendas, "pedidos.csv");
+		persistencia.salvarReposicoes(historicoReposicoes, "reposicoes.csv");
+		System.out.println("Dados salvos com sucesso!");
+	}
+
+	private void carregarDados() {
+		System.out.println("\n=== CARREGAR DADOS ===");
+		ArrayList<ProdutoAbstrato> produtos = persistencia.carregarProdutos("produtos.csv");
+		ArrayList<Cliente> clientesCarregados = persistencia.carregarClientes("clientes.csv");
+		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("pedidos.csv", produtos, clientesCarregados);
+		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("reposicoes.csv", produtos);
+
+		for (ProdutoAbstrato p : produtos) {
+			try {
+				estoque.adicionarProduto(p, p.getQuantidade());
+			} catch (CodigoDuplicadoException e) {
+				System.out.println("Erro ao carregar produto: " + e.getMessage());
+			}
+		}
+		this.clientes = clientesCarregados;
+		this.historicoVendas = pedidos;
+		this.historicoReposicoes = reposicoes;
+
+		System.out.println("Dados carregados com sucesso!");
+	}
+
+	private int gerarCodigoUnico() {
+		int codigo;
+		do {
+			codigo = (int) (Math.random() * (99999 - 10000 + 1)) + 10000;
+		} while (estoque.buscarProduto(codigo) != null);
+		return codigo;
+	}
+}
