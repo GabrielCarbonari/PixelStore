@@ -1,25 +1,31 @@
 package store;
-import java.io.*;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class Persistencia {
-	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
 
 	public void salvarProdutos(ArrayList<ProdutoAbstrato> produtos, String arquivo) {
-		try (BufferedWriter writer = new BufferedWriter(new FileWriter(arquivo))) {
+		BufferedWriter writer = null;
+		try {
+			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (ProdutoAbstrato p : produtos) {
-				String linha = p.getClass().getSimpleName() + "," + 
-					p.getNome() + "," + 
-					p.getCategoria() + "," + 
-					p.getPreco() + "," + 
-					p.getCodigoProduto() + "," + 
-					p.getQuantidade() + "," + 
-					p.getTemVenda();
+				String linha = p.getTipoProduto() + "," +
+					p.getNome() + "," +
+					p.getCategoria() + "," +
+					p.getPreco() + "," +
+					p.getCodigoProduto() + "," +
+					p.getQuantidade() + "," +
+					p.getTemVenda() + "," +
+					p.getAtributo();
 				writer.write(linha);
 				writer.newLine();
 			}
+			writer.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao salvar produtos: " + e.getMessage());
 		}
@@ -27,41 +33,55 @@ public class Persistencia {
 
 	public ArrayList<ProdutoAbstrato> carregarProdutos(String arquivo) {
 		ArrayList<ProdutoAbstrato> produtos = new ArrayList<>();
-		try (BufferedReader reader = new BufferedReader(new FileReader(arquivo))) {
+		BufferedReader reader = null;
+		try {
+			reader = new BufferedReader(new FileReader(arquivo));
 			String linha;
 			while ((linha = reader.readLine()) != null) {
 				String[] partes = linha.split(",");
-				String tipo = partes[0];
-				String nome = partes[1];
-				String categoria = partes[2];
-				double preco = Double.parseDouble(partes[3]);
-				int codigo = Integer.parseInt(partes[4]);
-				int quantidade = Integer.parseInt(partes[5]);
-				boolean temVenda = Boolean.parseBoolean(partes[6]);
-
+				if (partes.length < 7) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
+				}
 				ProdutoAbstrato p = null;
-				switch (tipo) {
-					case "Jogo":
-						p = new Jogo(nome, categoria, preco, codigo, quantidade, "PS5");
-						break;
-					case "Console":
-						p = new Console(nome, categoria, preco, codigo, quantidade, "Atual");
-						break;
-					case "Acessorio":
-						p = new Acessorio(nome, categoria, preco, codigo, quantidade, "Geral");
-						break;
-					case "ActionFigure":
-						p = new ActionFigure(nome, categoria, preco, codigo, quantidade, "Marvel");
-						break;
-					case "Camiseta":
-						p = new Camiseta(nome, categoria, preco, codigo, quantidade, "M");
-						break;
+				boolean temVenda = false;
+				try {
+					String tipo = partes[0];
+					String nome = partes[1];
+					String categoria = partes[2];
+					double preco = Double.parseDouble(partes[3]);
+					int codigo = Integer.parseInt(partes[4]);
+					int quantidade = Integer.parseInt(partes[5]);
+					temVenda = Boolean.parseBoolean(partes[6]);
+					String atributo = partes.length > 7 ? partes[7] : "";
+
+					switch (tipo) {
+						case "Jogo":
+							p = new Jogo(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "Console":
+							p = new Console(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "Acessorio":
+							p = new Acessorio(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "ActionFigure":
+							p = new ActionFigure(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "Camiseta":
+							p = new Camiseta(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+					}
+				} catch (NumberFormatException e) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
 				}
 				if (p != null) {
 					p.setTemVenda(temVenda);
 					produtos.add(p);
 				}
 			}
+			reader.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao carregar produtos: " + e.getMessage());
 		}
@@ -69,12 +89,15 @@ public class Persistencia {
 	}
 
 	public void salvarClientes(ArrayList<Cliente> clientes, String arquivo) {
-		try (BufferedWriter writer = new BufferedWriter(new FileWriter(arquivo))) {
+		BufferedWriter writer = null;
+		try {
+			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (Cliente c : clientes) {
 				String linha = c.getNome() + "," + c.getCpf() + "," + c.getTelefone();
 				writer.write(linha);
 				writer.newLine();
 			}
+			writer.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao salvar clientes: " + e.getMessage());
 		}
@@ -82,13 +105,16 @@ public class Persistencia {
 
 	public ArrayList<Cliente> carregarClientes(String arquivo) {
 		ArrayList<Cliente> clientes = new ArrayList<>();
-		try (BufferedReader reader = new BufferedReader(new FileReader(arquivo))) {
+		BufferedReader reader = null;
+		try {
+			reader = new BufferedReader(new FileReader(arquivo));
 			String linha;
 			while ((linha = reader.readLine()) != null) {
 				String[] partes = linha.split(",");
 				Cliente c = new Cliente(partes[0], partes[1], partes[2]);
 				clientes.add(c);
 			}
+			reader.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao carregar clientes: " + e.getMessage());
 		}
@@ -96,14 +122,21 @@ public class Persistencia {
 	}
 
 	public void salvarPedidos(ArrayList<Pedido> pedidos, String arquivo) {
-		try (BufferedWriter writer = new BufferedWriter(new FileWriter(arquivo))) {
+		BufferedWriter writer = null;
+		try {
+			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (Pedido p : pedidos) {
-				String linha = p.getCliente().getCpf() + "," + 
-					p.getDataHora().format(FORMATO_DATA) + "," + 
-					p.getValorTotal();
-				writer.write(linha);
-				writer.newLine();
+				for (ItemPedido item : p.getItens()) {
+					String linha = p.getCliente().getCpf() + "," +
+						p.getDataHora().toString() + "," +
+						item.getProduto().getCodigoProduto() + "," +
+						item.getQuantidade() + "," +
+						p.getValorTotal();
+					writer.write(linha);
+					writer.newLine();
+				}
 			}
+			writer.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao salvar pedidos: " + e.getMessage());
 		}
@@ -111,29 +144,63 @@ public class Persistencia {
 
 	public ArrayList<Pedido> carregarPedidos(String arquivo, ArrayList<ProdutoAbstrato> produtos, ArrayList<Cliente> clientes) {
 		ArrayList<Pedido> pedidos = new ArrayList<>();
-		try (BufferedReader reader = new BufferedReader(new FileReader(arquivo))) {
+		BufferedReader reader = null;
+		try {
+			reader = new BufferedReader(new FileReader(arquivo));
 			String linha;
 			while ((linha = reader.readLine()) != null) {
 				String[] partes = linha.split(",");
-				String cpfCliente = partes[0];
-				LocalDateTime data = LocalDateTime.parse(partes[1], FORMATO_DATA);
-				double valorTotal = Double.parseDouble(partes[2]);
-
-				Cliente cliente = null;
-				for (Cliente c : clientes) {
-					if (c.getCpf().equals(cpfCliente)) {
-						cliente = c;
-						break;
-					}
+				if (partes.length < 5) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
 				}
+				try {
+					String cpfCliente = partes[0];
+					LocalDateTime data = LocalDateTime.parse(partes[1]);
+					int codigo = Integer.parseInt(partes[2]);
+					int quantidade = Integer.parseInt(partes[3]);
+					double valorTotal = Double.parseDouble(partes[4]);
 
-				if (cliente != null) {
-					Pedido pedido = new Pedido(cliente);
-					pedido.setDataHora(data);
-					pedido.setValorTotal(valorTotal);
-					pedidos.add(pedido);
+					Cliente cliente = null;
+					for (Cliente c : clientes) {
+						if (c.getCpf().equals(cpfCliente)) {
+							cliente = c;
+							break;
+						}
+					}
+					if (cliente == null) {
+						continue;
+					}
+
+					Pedido pedido = null;
+					for (Pedido p : pedidos) {
+						if (p.getCliente().getCpf().equals(cpfCliente) && p.getDataHora().equals(data)) {
+							pedido = p;
+							break;
+						}
+					}
+					if (pedido == null) {
+						pedido = new Pedido(cliente);
+						pedido.setDataHora(data);
+						pedido.setValorTotal(valorTotal);
+						pedidos.add(pedido);
+					}
+
+					ProdutoAbstrato produto = null;
+					for (ProdutoAbstrato prod : produtos) {
+						if (prod.getCodigoProduto() == codigo) {
+							produto = prod;
+							break;
+						}
+					}
+					if (produto != null) {
+						pedido.adicionarItem(produto, quantidade);
+					}
+				} catch (RuntimeException e) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
 				}
 			}
+			reader.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao carregar pedidos: " + e.getMessage());
 		}
@@ -141,30 +208,36 @@ public class Persistencia {
 	}
 
 	public void salvarReposicoes(ArrayList<Reposicao> reposicoes, String arquivo) {
-		try (BufferedWriter writer = new BufferedWriter(new FileWriter(arquivo))) {
+		BufferedWriter writer = null;
+		try {
+			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (Reposicao r : reposicoes) {
-				String linha = r.getFornecedor() + "," + r.getData().format(FORMATO_DATA);
+				String linha = r.getFornecedor() + "," + r.getData().toString();
 				writer.write(linha);
 				writer.newLine();
 			}
+			writer.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao salvar reposições: " + e.getMessage());
 		}
 	}
 
-	public ArrayList<Reposicao> carregarReposicoes(String arquivo, ArrayList<ProdutoAbstrato> produtos) {
+	public ArrayList<Reposicao> carregarReposicoes(String arquivo) {
 		ArrayList<Reposicao> reposicoes = new ArrayList<>();
-		try (BufferedReader reader = new BufferedReader(new FileReader(arquivo))) {
+		BufferedReader reader = null;
+		try {
+			reader = new BufferedReader(new FileReader(arquivo));
 			String linha;
 			while ((linha = reader.readLine()) != null) {
 				String[] partes = linha.split(",");
 				String fornecedor = partes[0];
-				LocalDateTime data = LocalDateTime.parse(partes[1], FORMATO_DATA);
+				LocalDateTime data = LocalDateTime.parse(partes[1]);
 
 				Reposicao r = new Reposicao(fornecedor);
 				r.setData(data);
 				reposicoes.add(r);
 			}
+			reader.close();
 		} catch (IOException e) {
 			System.out.println("Erro ao carregar reposições: " + e.getMessage());
 		}

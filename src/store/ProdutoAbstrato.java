@@ -1,5 +1,4 @@
 package store;
-import java.text.Normalizer;
 
 public abstract class ProdutoAbstrato {
 	private String nome;
@@ -8,7 +7,7 @@ public abstract class ProdutoAbstrato {
 	private int codigoProduto;
 	private int quantidade;
 	private boolean temVenda;
-	private String[] categorias = {"Acessório", "Jogo", "ActionFigure", "Console", "Camiseta"};
+	private static final String[] CATEGORIAS = {"Acessório", "Jogo", "ActionFigure", "Console", "Camiseta"};
 
 	public ProdutoAbstrato(String nome, String categoria, double preco, int codigoProduto, int quantidade) {
 		setNome(nome);
@@ -19,17 +18,15 @@ public abstract class ProdutoAbstrato {
 		this.temVenda = false;
 	}
 
-	public abstract double calcularImposto();
+	public abstract String getTipoProduto();
 
-	public abstract String getDetalhes();
+	public abstract String getAtributo();
 
 	public static String normalizarString(String texto) {
 		if (texto == null) {
 			return "";
 		}
-		return Normalizer.normalize(texto, Normalizer.Form.NFD)
-			.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
-			.toLowerCase();
+		return texto.toLowerCase();
 	}
 
 	public String getNome() {
@@ -47,7 +44,7 @@ public abstract class ProdutoAbstrato {
 	public void setCategoria(String categoria) {
 		boolean categoriaValida = false;
 		String categoriaNormalizada = normalizarString(categoria);
-		for (String cat : categorias) {
+		for (String cat : CATEGORIAS) {
 			if (normalizarString(cat).equals(categoriaNormalizada)) {
 				categoriaValida = true;
 				break;
@@ -115,9 +112,5 @@ public abstract class ProdutoAbstrato {
 		System.out.println("Preço: " + this.preco);
 		System.out.println("Código: " + this.codigoProduto);
 		System.out.println("Quantidade: " + this.quantidade);
-		String detalhes = getDetalhes();
-		if (detalhes != null && !detalhes.isEmpty()) {
-			System.out.println(detalhes);
-		}
 	}
 }

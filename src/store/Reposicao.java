@@ -20,23 +20,12 @@ public class Reposicao {
 		return fornecedor;
 	}
 
-	public void setFornecedor(String fornecedor) {
-		if (fornecedor == null || fornecedor.trim().isEmpty()) {
-			throw new IllegalArgumentException("Fornecedor não pode ser vazio");
-		}
-		this.fornecedor = fornecedor;
-	}
-
 	public LocalDateTime getData() {
 		return data;
 	}
 
 	public void setData(LocalDateTime data) {
 		this.data = data;
-	}
-
-	public ArrayList<ItemReposicao> getItens() {
-		return itens;
 	}
 
 	public void adicionarItem(ProdutoAbstrato produto, int quantidade) {

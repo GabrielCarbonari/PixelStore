@@ -1,7 +1,6 @@
 package store;
 import java.util.ArrayList;
 import java.util.Scanner;
-import java.time.LocalDate;
 
 public class Gerenciador {
 	private Estoque estoque;
@@ -18,6 +17,7 @@ public class Gerenciador {
 		this.historicoReposicoes = new ArrayList<>();
 		this.persistencia = new Persistencia();
 		this.scanner = new Scanner(System.in);
+		carregarDados();
 	}
 
 	public void menu() {
@@ -31,12 +31,13 @@ public class Gerenciador {
 			System.out.println("5 - Iniciar Venda");
 			System.out.println("6 - Ver Histórico de Vendas");
 			System.out.println("7 - Buscar Produto");
-			System.out.println("8 - Gerar Relatórios");
-			System.out.println("9 - Registrar Reposição");
-			System.out.println("10 - Gerenciar Clientes");
-			System.out.println("11 - Salvar Dados");
-			System.out.println("12 - Carregar Dados");
-			System.out.println("13 - Sair");
+			System.out.println("8 - Excluir Produto");
+			System.out.println("9 - Gerar Relatórios");
+			System.out.println("10 - Registrar Reposição");
+			System.out.println("11 - Gerenciar Clientes");
+			System.out.println("12 - Salvar Dados");
+			System.out.println("13 - Carregar Dados");
+			System.out.println("0 - Sair");
 			System.out.print("Escolha uma opção: ");
 			opcao = scanner.nextInt();
 			scanner.nextLine();
@@ -64,27 +65,31 @@ public class Gerenciador {
 					buscarProduto();
 					break;
 				case 8:
-					menuRelatorios();
+					excluirProduto();
 					break;
 				case 9:
-					registrarReposicao();
+					menuRelatorios();
 					break;
 				case 10:
-					menuClientes();
+					registrarReposicao();
 					break;
 				case 11:
-					salvarDados();
+					menuClientes();
 					break;
 				case 12:
-					carregarDados();
+					salvarDados();
 					break;
 				case 13:
+					carregarDados();
+					break;
+				case 0:
+					salvarDados();
 					System.out.println("Saindo do sistema...");
 					break;
 				default:
 					System.out.println("Opção inválida!");
 			}
-		} while (opcao != 13);
+		} while (opcao != 0);
 	}
 
 	private void cadastrarProduto() {
@@ -119,7 +124,7 @@ public class Gerenciador {
 					String geracao = scanner.nextLine();
 					p = new Console(nome, categoria, preco, codigo, quantidade, geracao);
 					break;
-				case "acessorio":
+				case "acessório":
 					System.out.print("Tipo: ");
 					String tipo = scanner.nextLine();
 					p = new Acessorio(nome, categoria, preco, codigo, quantidade, tipo);
@@ -138,7 +143,7 @@ public class Gerenciador {
 					System.out.println("Categoria inválida");
 					return;
 			}
-			estoque.adicionarProduto(p, quantidade);
+			estoque.adicionarProduto(p);
 		} catch (CodigoDuplicadoException e) {
 			System.out.println("Erro: " + e.getMessage());
 		}
@@ -159,6 +164,15 @@ public class Gerenciador {
 		scanner.nextLine();
 
 		estoque.atualizarQuantidade(codigo, qtd);
+	}
+
+	private void excluirProduto() {
+		System.out.println("\n=== EXCLUIR PRODUTO ===");
+		System.out.print("Código do produto: ");
+		int codigo = scanner.nextInt();
+		scanner.nextLine();
+
+		estoque.removerProduto(codigo);
 	}
 
 	private void listarEstoqueBaixo() {
@@ -363,13 +377,10 @@ public class Gerenciador {
 		System.out.print("Data fim (YYYY-MM-DD): ");
 		String fimStr = scanner.nextLine();
 
-		LocalDate inicio = LocalDate.parse(inicioStr);
-		LocalDate fim = LocalDate.parse(fimStr);
-
 		System.out.println("Produtos vendidos:");
 		for (Pedido pedido : historicoVendas) {
-			LocalDate dataPedido = pedido.getDataHora().toLocalDate();
-			if (!dataPedido.isBefore(inicio) && !dataPedido.isAfter(fim)) {
+			String dataPedido = pedido.getDataHora().toString().substring(0, 10);
+			if (dataPedido.compareTo(inicioStr) >= 0 && dataPedido.compareTo(fimStr) <= 0) {
 				for (ItemPedido item : pedido.getItens()) {
 					System.out.println("- " + item.getProduto().getNome() + " (Qtd: " + item.getQuantidade() + ")");
 				}
@@ -384,13 +395,10 @@ public class Gerenciador {
 		System.out.print("Data fim (YYYY-MM-DD): ");
 		String fimStr = scanner.nextLine();
 
-		LocalDate inicio = LocalDate.parse(inicioStr);
-		LocalDate fim = LocalDate.parse(fimStr);
-
 		double total = 0;
 		for (Pedido pedido : historicoVendas) {
-			LocalDate dataPedido = pedido.getDataHora().toLocalDate();
-			if (!dataPedido.isBefore(inicio) && !dataPedido.isAfter(fim)) {
+			String dataPedido = pedido.getDataHora().toString().substring(0, 10);
+			if (dataPedido.compareTo(inicioStr) >= 0 && dataPedido.compareTo(fimStr) <= 0) {
 				total += pedido.getValorTotal();
 			}
 		}
@@ -403,18 +411,41 @@ public class Gerenciador {
 		int top = scanner.nextInt();
 		scanner.nextLine();
 
-		java.util.Map<String, Integer> vendasPorProduto = new java.util.HashMap<>();
+		ArrayList<String> nomes = new ArrayList<>();
+		ArrayList<Integer> quantidades = new ArrayList<>();
 		for (Pedido pedido : historicoVendas) {
 			for (ItemPedido item : pedido.getItens()) {
 				String nome = item.getProduto().getNome();
-				vendasPorProduto.put(nome, vendasPorProduto.getOrDefault(nome, 0) + item.getQuantidade());
+				int posicao = -1;
+				for (int i = 0; i < nomes.size(); i++) {
+					if (nomes.get(i).equals(nome)) {
+						posicao = i;
+						break;
+					}
+				}
+				if (posicao == -1) {
+					nomes.add(nome);
+					quantidades.add(item.getQuantidade());
+				} else {
+					quantidades.set(posicao, quantidades.get(posicao) + item.getQuantidade());
+				}
 			}
 		}
 
-		vendasPorProduto.entrySet().stream()
-			.sorted((a, b) -> b.getValue().compareTo(a.getValue()))
-			.limit(top)
-			.forEach(entry -> System.out.println(entry.getKey() + ": " + entry.getValue() + " unidades"));
+		boolean[] impressos = new boolean[nomes.size()];
+		for (int t = 0; t < top && t < nomes.size(); t++) {
+			int maior = -1;
+			for (int i = 0; i < nomes.size(); i++) {
+				if (!impressos[i] && (maior == -1 || quantidades.get(i) > quantidades.get(maior))) {
+					maior = i;
+				}
+			}
+			if (maior == -1) {
+				break;
+			}
+			impressos[maior] = true;
+			System.out.println(nomes.get(maior) + ": " + quantidades.get(maior) + " unidades");
+		}
 	}
 
 	private void relatorioProdutosPorCategoria() {
@@ -586,11 +617,11 @@ public class Gerenciador {
 		ArrayList<ProdutoAbstrato> produtos = persistencia.carregarProdutos("produtos.csv");
 		ArrayList<Cliente> clientesCarregados = persistencia.carregarClientes("clientes.csv");
 		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("pedidos.csv", produtos, clientesCarregados);
-		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("reposicoes.csv", produtos);
+		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("reposicoes.csv");
 
 		for (ProdutoAbstrato p : produtos) {
 			try {
-				estoque.adicionarProduto(p, p.getQuantidade());
+				estoque.adicionarProduto(p);
 			} catch (CodigoDuplicadoException e) {
 				System.out.println("Erro ao carregar produto: " + e.getMessage());
 			}
