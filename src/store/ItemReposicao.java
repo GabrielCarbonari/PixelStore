@@ -9,6 +9,14 @@ public class ItemReposicao {
 		this.quantidade = quantidade;
 	}
 
+	public ProdutoAbstrato getProduto() {
+		return produto;
+	}
+
+	public int getQuantidade() {
+		return quantidade;
+	}
+
 	public void mostrarItem() {
 		System.out.println("Produto: " + produto.getNome());
 		System.out.println("Quantidade: " + quantidade);

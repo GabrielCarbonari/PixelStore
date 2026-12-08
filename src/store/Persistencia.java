@@ -1,6 +1,7 @@
 package store;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
+import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -33,6 +34,9 @@ public class Persistencia {
 
 	public ArrayList<ProdutoAbstrato> carregarProdutos(String arquivo) {
 		ArrayList<ProdutoAbstrato> produtos = new ArrayList<>();
+		if (!new File(arquivo).exists()) {
+			return produtos;
+		}
 		BufferedReader reader = null;
 		try {
 			reader = new BufferedReader(new FileReader(arquivo));
@@ -105,12 +109,19 @@ public class Persistencia {
 
 	public ArrayList<Cliente> carregarClientes(String arquivo) {
 		ArrayList<Cliente> clientes = new ArrayList<>();
+		if (!new File(arquivo).exists()) {
+			return clientes;
+		}
 		BufferedReader reader = null;
 		try {
 			reader = new BufferedReader(new FileReader(arquivo));
 			String linha;
 			while ((linha = reader.readLine()) != null) {
 				String[] partes = linha.split(",");
+				if (partes.length < 3) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
+				}
 				Cliente c = new Cliente(partes[0], partes[1], partes[2]);
 				clientes.add(c);
 			}
@@ -144,6 +155,9 @@ public class Persistencia {
 
 	public ArrayList<Pedido> carregarPedidos(String arquivo, ArrayList<ProdutoAbstrato> produtos, ArrayList<Cliente> clientes) {
 		ArrayList<Pedido> pedidos = new ArrayList<>();
+		if (!new File(arquivo).exists()) {
+			return pedidos;
+		}
 		BufferedReader reader = null;
 		try {
 			reader = new BufferedReader(new FileReader(arquivo));
@@ -184,6 +198,7 @@ public class Persistencia {
 						pedido.setDataHora(data);
 						pedido.setValorTotal(valorTotal);
 						pedidos.add(pedido);
+						cliente.adicionarCompra(pedido);
 					}
 
 					ProdutoAbstrato produto = null;
@@ -212,9 +227,14 @@ public class Persistencia {
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (Reposicao r : reposicoes) {
-				String linha = r.getFornecedor() + "," + r.getData().toString();
-				writer.write(linha);
-				writer.newLine();
+				for (ItemReposicao item : r.getItens()) {
+					String linha = r.getFornecedor() + "," +
+						r.getData().toString() + "," +
+						item.getProduto().getCodigoProduto() + "," +
+						item.getQuantidade();
+					writer.write(linha);
+					writer.newLine();
+				}
 			}
 			writer.close();
 		} catch (IOException e) {
@@ -222,20 +242,53 @@ public class Persistencia {
 		}
 	}
 
-	public ArrayList<Reposicao> carregarReposicoes(String arquivo) {
+	public ArrayList<Reposicao> carregarReposicoes(String arquivo, ArrayList<ProdutoAbstrato> produtos) {
 		ArrayList<Reposicao> reposicoes = new ArrayList<>();
+		if (!new File(arquivo).exists()) {
+			return reposicoes;
+		}
 		BufferedReader reader = null;
 		try {
 			reader = new BufferedReader(new FileReader(arquivo));
 			String linha;
 			while ((linha = reader.readLine()) != null) {
 				String[] partes = linha.split(",");
-				String fornecedor = partes[0];
-				LocalDateTime data = LocalDateTime.parse(partes[1]);
+				if (partes.length < 4) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
+				}
+				try {
+					String fornecedor = partes[0];
+					LocalDateTime data = LocalDateTime.parse(partes[1]);
+					int codigo = Integer.parseInt(partes[2]);
+					int quantidade = Integer.parseInt(partes[3]);
 
-				Reposicao r = new Reposicao(fornecedor);
-				r.setData(data);
-				reposicoes.add(r);
+					Reposicao reposicao = null;
+					for (Reposicao r : reposicoes) {
+						if (r.getFornecedor().equals(fornecedor) && r.getData().equals(data)) {
+							reposicao = r;
+							break;
+						}
+					}
+					if (reposicao == null) {
+						reposicao = new Reposicao(fornecedor);
+						reposicao.setData(data);
+						reposicoes.add(reposicao);
+					}
+
+					ProdutoAbstrato produto = null;
+					for (ProdutoAbstrato prod : produtos) {
+						if (prod.getCodigoProduto() == codigo) {
+							produto = prod;
+							break;
+						}
+					}
+					if (produto != null) {
+						reposicao.adicionarItem(produto, quantidade);
+					}
+				} catch (RuntimeException e) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+				}
 			}
 			reader.close();
 		} catch (IOException e) {

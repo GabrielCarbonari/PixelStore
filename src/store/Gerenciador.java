@@ -95,10 +95,10 @@ public class Gerenciador {
 	private void cadastrarProduto() {
 		System.out.println("\n=== CADASTRAR PRODUTO ===");
 		System.out.print("Nome do produto: ");
-		String nome = scanner.nextLine();
+		String nome = scanner.nextLine().replace(",", "");
 
 		System.out.print("Categoria (Acessório, Jogo, ActionFigure, Console, Camiseta): ");
-		String categoria = scanner.nextLine();
+		String categoria = scanner.nextLine().replace(",", "");
 
 		System.out.print("Preço: ");
 		double preco = scanner.nextDouble();
@@ -116,27 +116,27 @@ public class Gerenciador {
 			switch (categoriaNormalizada) {
 				case "jogo":
 					System.out.print("Console: ");
-					String plataforma = scanner.nextLine();
+					String plataforma = scanner.nextLine().replace(",", "");
 					p = new Jogo(nome, categoria, preco, codigo, quantidade, plataforma);
 					break;
 				case "console":
 					System.out.print("Geração: ");
-					String geracao = scanner.nextLine();
+					String geracao = scanner.nextLine().replace(",", "");
 					p = new Console(nome, categoria, preco, codigo, quantidade, geracao);
 					break;
 				case "acessório":
 					System.out.print("Tipo: ");
-					String tipo = scanner.nextLine();
+					String tipo = scanner.nextLine().replace(",", "");
 					p = new Acessorio(nome, categoria, preco, codigo, quantidade, tipo);
 					break;
 				case "actionfigure":
 					System.out.print("Franquia: ");
-					String franquia = scanner.nextLine();
+					String franquia = scanner.nextLine().replace(",", "");
 					p = new ActionFigure(nome, categoria, preco, codigo, quantidade, franquia);
 					break;
 				case "camiseta":
 					System.out.print("Tamanho: ");
-					String tamanho = scanner.nextLine();
+					String tamanho = scanner.nextLine().replace(",", "");
 					p = new Camiseta(nome, categoria, preco, codigo, quantidade, tamanho);
 					break;
 				default:
@@ -187,7 +187,7 @@ public class Gerenciador {
 	private void iniciarVenda() {
 		System.out.println("\n=== INICIAR VENDA ===");
 		System.out.print("CPF do cliente: ");
-		String cpf = scanner.nextLine();
+		String cpf = scanner.nextLine().replace(",", "");
 
 		Cliente cliente = null;
 		for (Cliente c : clientes) {
@@ -203,9 +203,9 @@ public class Gerenciador {
 			scanner.nextLine();
 			if (op == 1) {
 				System.out.print("Nome: ");
-				String nome = scanner.nextLine();
+				String nome = scanner.nextLine().replace(",", "");
 				System.out.print("Telefone: ");
-				String telefone = scanner.nextLine();
+				String telefone = scanner.nextLine().replace(",", "");
 				cliente = new Cliente(nome, cpf, telefone);
 				clientes.add(cliente);
 			} else {
@@ -511,7 +511,7 @@ public class Gerenciador {
 	private void registrarReposicao() {
 		System.out.println("\n=== REGISTRAR REPOSIÇÃO ===");
 		System.out.print("Fornecedor: ");
-		String fornecedor = scanner.nextLine();
+		String fornecedor = scanner.nextLine().replace(",", "");
 
 		try {
 			Reposicao reposicao = new Reposicao(fornecedor);
@@ -580,11 +580,11 @@ public class Gerenciador {
 	private void cadastrarCliente() {
 		System.out.println("\n=== CADASTRAR CLIENTE ===");
 		System.out.print("Nome: ");
-		String nome = scanner.nextLine();
+		String nome = scanner.nextLine().replace(",", "");
 		System.out.print("CPF: ");
-		String cpf = scanner.nextLine();
+		String cpf = scanner.nextLine().replace(",", "");
 		System.out.print("Telefone: ");
-		String telefone = scanner.nextLine();
+		String telefone = scanner.nextLine().replace(",", "");
 
 		Cliente cliente = new Cliente(nome, cpf, telefone);
 		clientes.add(cliente);
@@ -617,7 +617,7 @@ public class Gerenciador {
 		ArrayList<ProdutoAbstrato> produtos = persistencia.carregarProdutos("produtos.csv");
 		ArrayList<Cliente> clientesCarregados = persistencia.carregarClientes("clientes.csv");
 		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("pedidos.csv", produtos, clientesCarregados);
-		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("reposicoes.csv");
+		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("reposicoes.csv", produtos);
 
 		for (ProdutoAbstrato p : produtos) {
 			try {

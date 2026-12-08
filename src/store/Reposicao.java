@@ -24,6 +24,10 @@ public class Reposicao {
 		return data;
 	}
 
+	public ArrayList<ItemReposicao> getItens() {
+		return itens;
+	}
+
 	public void setData(LocalDateTime data) {
 		this.data = data;
 	}
