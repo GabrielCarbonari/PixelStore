@@ -7,8 +7,10 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Persistencia {
+	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
 	public void salvarProdutos(ArrayList<ProdutoAbstrato> produtos, String arquivo) {
 		BufferedWriter writer = null;
@@ -133,13 +135,16 @@ public class Persistencia {
 	}
 
 	public void salvarPedidos(ArrayList<Pedido> pedidos, String arquivo) {
+		if (pedidos.isEmpty()) {
+			return;
+		}
 		BufferedWriter writer = null;
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (Pedido p : pedidos) {
 				for (ItemPedido item : p.getItens()) {
 					String linha = p.getCliente().getCpf() + "," +
-						p.getDataHora().toString() + "," +
+						p.getDataHora().format(FORMATO_DATA) + "," +
 						item.getProduto().getCodigoProduto() + "," +
 						item.getQuantidade() + "," +
 						p.getValorTotal();
@@ -170,7 +175,7 @@ public class Persistencia {
 				}
 				try {
 					String cpfCliente = partes[0];
-					LocalDateTime data = LocalDateTime.parse(partes[1]);
+					LocalDateTime data = LocalDateTime.parse(partes[1], FORMATO_DATA);
 					int codigo = Integer.parseInt(partes[2]);
 					int quantidade = Integer.parseInt(partes[3]);
 					double valorTotal = Double.parseDouble(partes[4]);
@@ -223,13 +228,16 @@ public class Persistencia {
 	}
 
 	public void salvarReposicoes(ArrayList<Reposicao> reposicoes, String arquivo) {
+		if (reposicoes.isEmpty()) {
+			return;
+		}
 		BufferedWriter writer = null;
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));
 			for (Reposicao r : reposicoes) {
 				for (ItemReposicao item : r.getItens()) {
 					String linha = r.getFornecedor() + "," +
-						r.getData().toString() + "," +
+						r.getData().format(FORMATO_DATA) + "," +
 						item.getProduto().getCodigoProduto() + "," +
 						item.getQuantidade();
 					writer.write(linha);
@@ -259,7 +267,7 @@ public class Persistencia {
 				}
 				try {
 					String fornecedor = partes[0];
-					LocalDateTime data = LocalDateTime.parse(partes[1]);
+					LocalDateTime data = LocalDateTime.parse(partes[1], FORMATO_DATA);
 					int codigo = Integer.parseInt(partes[2]);
 					int quantidade = Integer.parseInt(partes[3]);
 

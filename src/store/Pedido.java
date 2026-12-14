@@ -1,6 +1,7 @@
 package store;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
 public class Pedido {
@@ -8,6 +9,7 @@ public class Pedido {
 	private ArrayList<ItemPedido> itens;
 	private LocalDateTime dataHora;
 	private double valorTotal;
+	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	public Pedido(Cliente cliente) {
 		this.cliente = cliente;
@@ -63,7 +65,7 @@ public class Pedido {
 		System.out.println("=== PEDIDO ===");
 		System.out.println("Cliente: " + cliente.getNome());
 		System.out.println("CPF: " + cliente.getCpf());
-		System.out.println("Data/Hora: " + dataHora);
+		System.out.println("Data/Hora: " + dataHora.format(FORMATO_DATA));
 		System.out.println("Itens:");
 		for (ItemPedido item : itens) {
 			item.mostrarItem();

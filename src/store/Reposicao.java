@@ -1,11 +1,13 @@
 package store;
 import java.util.ArrayList;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Reposicao {
 	private String fornecedor;
 	private LocalDateTime data;
 	private ArrayList<ItemReposicao> itens;
+	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	public Reposicao(String fornecedor) {
 		if (fornecedor == null || fornecedor.trim().isEmpty()) {
@@ -43,7 +45,7 @@ public class Reposicao {
 	public void mostrarReposicao() {
 		System.out.println("=== REPOSIÇÃO ===");
 		System.out.println("Fornecedor: " + fornecedor);
-		System.out.println("Data: " + data);
+		System.out.println("Data: " + data.format(FORMATO_DATA));
 		System.out.println("Itens:");
 		for (ItemReposicao item : itens) {
 			item.mostrarItem();

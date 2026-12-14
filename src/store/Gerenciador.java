@@ -1,6 +1,7 @@
 package store;
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.time.format.DateTimeFormatter;
 
 public class Gerenciador {
 	private Estoque estoque;
@@ -9,6 +10,7 @@ public class Gerenciador {
 	private ArrayList<Reposicao> historicoReposicoes;
 	private Persistencia persistencia;
 	private Scanner scanner;
+	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
 	public Gerenciador() {
 		this.estoque = new Estoque();
@@ -144,6 +146,7 @@ public class Gerenciador {
 					return;
 			}
 			estoque.adicionarProduto(p);
+			salvarDados();
 		} catch (CodigoDuplicadoException e) {
 			System.out.println("Erro: " + e.getMessage());
 		}
@@ -338,7 +341,8 @@ public class Gerenciador {
 			System.out.println("4 - Produtos por categoria");
 			System.out.println("5 - Vendas por cliente");
 			System.out.println("6 - Histórico de produto");
-			System.out.println("7 - Voltar");
+			System.out.println("7 - Histórico de reposições");
+			System.out.println("8 - Voltar");
 			System.out.print("Escolha: ");
 			opcao = scanner.nextInt();
 			scanner.nextLine();
@@ -363,11 +367,14 @@ public class Gerenciador {
 					relatorioHistoricoProduto();
 					break;
 				case 7:
+					relatorioHistoricoReposicoes();
+					break;
+				case 8:
 					break;
 				default:
 					System.out.println("Opção inválida");
 			}
-		} while (opcao != 7);
+		} while (opcao != 8);
 	}
 
 	private void relatorioProdutosVendidosPeriodo() {
@@ -381,6 +388,7 @@ public class Gerenciador {
 		for (Pedido pedido : historicoVendas) {
 			String dataPedido = pedido.getDataHora().toString().substring(0, 10);
 			if (dataPedido.compareTo(inicioStr) >= 0 && dataPedido.compareTo(fimStr) <= 0) {
+				System.out.println("Data: " + pedido.getDataHora().format(FORMATO_DATA));
 				for (ItemPedido item : pedido.getItens()) {
 					System.out.println("- " + item.getProduto().getNome() + " (Qtd: " + item.getQuantidade() + ")");
 				}
@@ -399,6 +407,7 @@ public class Gerenciador {
 		for (Pedido pedido : historicoVendas) {
 			String dataPedido = pedido.getDataHora().toString().substring(0, 10);
 			if (dataPedido.compareTo(inicioStr) >= 0 && dataPedido.compareTo(fimStr) <= 0) {
+				System.out.println("Data: " + pedido.getDataHora().format(FORMATO_DATA) + " - Valor: R$ " + pedido.getValorTotal());
 				total += pedido.getValorTotal();
 			}
 		}
@@ -499,12 +508,26 @@ public class Gerenciador {
 			for (Pedido pedido : historicoVendas) {
 				for (ItemPedido item : pedido.getItens()) {
 					if (item.getProduto().getCodigoProduto() == codigo) {
-						System.out.println("- Data: " + pedido.getDataHora() + ", Qtd: " + item.getQuantidade());
+						System.out.println("- Data: " + pedido.getDataHora().format(FORMATO_DATA) + ", Qtd: " + item.getQuantidade());
 					}
 				}
 			}
 		} catch (ProdutoNaoEncontradoException e) {
 			System.out.println("Erro: " + e.getMessage());
+		}
+	}
+
+	private void relatorioHistoricoReposicoes() {
+		System.out.println("\n=== HISTÓRICO DE REPOSIÇÕES ===");
+		if (historicoReposicoes.isEmpty()) {
+			System.out.println("Nenhuma reposição registrada");
+			return;
+		}
+
+		for (int i = 0; i < historicoReposicoes.size(); i++) {
+			System.out.println("Reposição #" + (i + 1) + ":");
+			historicoReposicoes.get(i).mostrarReposicao();
+			System.out.println();
 		}
 	}
 
