@@ -10,9 +10,18 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class Persistencia {
-	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+	private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+
+	private void garantirPastaExiste(String caminhoArquivo) {
+		File arquivo = new File(caminhoArquivo);
+		File pasta = arquivo.getParentFile();
+		if (pasta != null && !pasta.exists()) {
+			pasta.mkdirs();
+		}
+	}
 
 	public void salvarProdutos(ArrayList<ProdutoAbstrato> produtos, String arquivo) {
+		garantirPastaExiste(arquivo);
 		BufferedWriter writer = null;
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));
@@ -95,6 +104,7 @@ public class Persistencia {
 	}
 
 	public void salvarClientes(ArrayList<Cliente> clientes, String arquivo) {
+		garantirPastaExiste(arquivo);
 		BufferedWriter writer = null;
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));
@@ -138,6 +148,7 @@ public class Persistencia {
 		if (pedidos.isEmpty()) {
 			return;
 		}
+		garantirPastaExiste(arquivo);
 		BufferedWriter writer = null;
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));
@@ -231,6 +242,7 @@ public class Persistencia {
 		if (reposicoes.isEmpty()) {
 			return;
 		}
+		garantirPastaExiste(arquivo);
 		BufferedWriter writer = null;
 		try {
 			writer = new BufferedWriter(new FileWriter(arquivo));

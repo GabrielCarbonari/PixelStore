@@ -628,19 +628,19 @@ public class Gerenciador {
 
 	private void salvarDados() {
 		System.out.println("\n=== SALVAR DADOS ===");
-		persistencia.salvarProdutos(estoque.getListaProdutos(), "produtos.csv");
-		persistencia.salvarClientes(clientes, "clientes.csv");
-		persistencia.salvarPedidos(historicoVendas, "pedidos.csv");
-		persistencia.salvarReposicoes(historicoReposicoes, "reposicoes.csv");
+		persistencia.salvarProdutos(estoque.getListaProdutos(), "dados/produtos.csv");
+		persistencia.salvarClientes(clientes, "dados/clientes.csv");
+		persistencia.salvarPedidos(historicoVendas, "dados/pedidos.csv");
+		persistencia.salvarReposicoes(historicoReposicoes, "dados/reposicoes.csv");
 		System.out.println("Dados salvos com sucesso!");
 	}
 
 	private void carregarDados() {
 		System.out.println("\n=== CARREGAR DADOS ===");
-		ArrayList<ProdutoAbstrato> produtos = persistencia.carregarProdutos("produtos.csv");
-		ArrayList<Cliente> clientesCarregados = persistencia.carregarClientes("clientes.csv");
-		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("pedidos.csv", produtos, clientesCarregados);
-		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("reposicoes.csv", produtos);
+		ArrayList<ProdutoAbstrato> produtos = persistencia.carregarProdutos("dados/produtos.csv");
+		ArrayList<Cliente> clientesCarregados = persistencia.carregarClientes("dados/clientes.csv");
+		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("dados/pedidos.csv", produtos, clientesCarregados);
+		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("dados/reposicoes.csv", produtos);
 
 		for (ProdutoAbstrato p : produtos) {
 			try {
