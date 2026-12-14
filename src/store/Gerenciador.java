@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 
 public class Gerenciador {
 	private Estoque estoque;
+	private Catalogo catalogo;
 	private ArrayList<Pedido> historicoVendas;
 	private ArrayList<Cliente> clientes;
 	private ArrayList<Reposicao> historicoReposicoes;
@@ -14,6 +15,7 @@ public class Gerenciador {
 
 	public Gerenciador() {
 		this.estoque = new Estoque();
+		this.catalogo = new Catalogo();
 		this.historicoVendas = new ArrayList<>();
 		this.clientes = new ArrayList<>();
 		this.historicoReposicoes = new ArrayList<>();
@@ -27,18 +29,19 @@ public class Gerenciador {
 		do {
 			System.out.println("\n=== PIXEL STORE - SISTEMA DE GESTÃO ===");
 			System.out.println("1 - Cadastrar Produto");
-			System.out.println("2 - Listar Todos os Produtos");
-			System.out.println("3 - Atualizar Estoque");
-			System.out.println("4 - Listar Estoque Baixo");
-			System.out.println("5 - Iniciar Venda");
-			System.out.println("6 - Ver Histórico de Vendas");
-			System.out.println("7 - Buscar Produto");
-			System.out.println("8 - Excluir Produto");
-			System.out.println("9 - Gerar Relatórios");
-			System.out.println("10 - Registrar Reposição");
-			System.out.println("11 - Gerenciar Clientes");
-			System.out.println("12 - Salvar Dados");
-			System.out.println("13 - Carregar Dados");
+			System.out.println("2 - Listar Estoque");
+			System.out.println("3 - Listar Catálogo");
+			System.out.println("4 - Atualizar Estoque");
+			System.out.println("5 - Listar Estoque Baixo");
+			System.out.println("6 - Iniciar Venda");
+			System.out.println("7 - Ver Histórico de Vendas");
+			System.out.println("8 - Buscar Produto");
+			System.out.println("9 - Excluir Produto");
+			System.out.println("10 - Gerar Relatórios");
+			System.out.println("11 - Registrar Reposição");
+			System.out.println("12 - Gerenciar Clientes");
+			System.out.println("13 - Salvar Dados");
+			System.out.println("14 - Carregar Dados");
 			System.out.println("0 - Sair");
 			System.out.print("Escolha uma opção: ");
 			opcao = scanner.nextInt();
@@ -52,36 +55,39 @@ public class Gerenciador {
 					listarProdutos();
 					break;
 				case 3:
-					atualizarEstoque();
+					listarCatalogo();
 					break;
 				case 4:
-					listarEstoqueBaixo();
+					atualizarEstoque();
 					break;
 				case 5:
-					iniciarVenda();
+					listarEstoqueBaixo();
 					break;
 				case 6:
-					verHistoricoVendas();
+					iniciarVenda();
 					break;
 				case 7:
-					buscarProduto();
+					verHistoricoVendas();
 					break;
 				case 8:
-					excluirProduto();
+					buscarProduto();
 					break;
 				case 9:
-					menuRelatorios();
+					excluirProduto();
 					break;
 				case 10:
-					registrarReposicao();
+					menuRelatorios();
 					break;
 				case 11:
-					menuClientes();
+					registrarReposicao();
 					break;
 				case 12:
-					salvarDados();
+					menuClientes();
 					break;
 				case 13:
+					salvarDados();
+					break;
+				case 14:
 					carregarDados();
 					break;
 				case 0:
@@ -145,6 +151,7 @@ public class Gerenciador {
 					System.out.println("Categoria inválida");
 					return;
 			}
+			catalogo.adicionarProduto(p);
 			estoque.adicionarProduto(p);
 			salvarDados();
 		} catch (CodigoDuplicadoException e) {
@@ -155,6 +162,11 @@ public class Gerenciador {
 	private void listarProdutos() {
 		System.out.println();
 		estoque.listarEstoque();
+	}
+
+	private void listarCatalogo() {
+		System.out.println();
+		catalogo.listarCatalogo();
 	}
 
 	private void atualizarEstoque() {
@@ -176,6 +188,7 @@ public class Gerenciador {
 		scanner.nextLine();
 
 		estoque.removerProduto(codigo);
+		salvarDados();
 	}
 
 	private void listarEstoqueBaixo() {
@@ -266,7 +279,6 @@ public class Gerenciador {
 					int codigo = item.getProduto().getCodigoProduto();
 					int qtd = item.getQuantidade();
 					estoque.atualizarQuantidade(codigo, -qtd);
-					estoque.marcarComoVendido(codigo);
 				}
 
 				cliente.adicionarCompra(pedido);
@@ -309,7 +321,7 @@ public class Gerenciador {
 				System.out.print("Código: ");
 				int codigo = scanner.nextInt();
 				scanner.nextLine();
-				ProdutoAbstrato p = estoque.buscarProduto(codigo);
+				ProdutoAbstrato p = catalogo.buscarProduto(codigo);
 				if (p == null) {
 					throw new ProdutoNaoEncontradoException("Produto não encontrado");
 				}
@@ -319,9 +331,9 @@ public class Gerenciador {
 				String nome = scanner.nextLine();
 				String nomeNormalizado = ProdutoAbstrato.normalizarString(nome);
 				System.out.println("Produtos encontrados:");
-				for (int i = 0; i < estoque.getListaProdutos().size(); i++) {
-					if (ProdutoAbstrato.normalizarString(estoque.getListaProdutos().get(i).getNome()).contains(nomeNormalizado)) {
-						estoque.getListaProdutos().get(i).renderizarProduto();
+				for (int i = 0; i < catalogo.getListaProdutos().size(); i++) {
+					if (ProdutoAbstrato.normalizarString(catalogo.getListaProdutos().get(i).getNome()).contains(nomeNormalizado)) {
+						catalogo.getListaProdutos().get(i).renderizarProduto();
 						System.out.println();
 					}
 				}
@@ -463,9 +475,9 @@ public class Gerenciador {
 		String categoria = scanner.nextLine();
 		String categoriaNormalizada = ProdutoAbstrato.normalizarString(categoria);
 
-		for (int i = 0; i < estoque.getListaProdutos().size(); i++) {
-			if (ProdutoAbstrato.normalizarString(estoque.getListaProdutos().get(i).getCategoria()).equals(categoriaNormalizada)) {
-				estoque.getListaProdutos().get(i).renderizarProduto();
+		for (int i = 0; i < catalogo.getListaProdutos().size(); i++) {
+			if (ProdutoAbstrato.normalizarString(catalogo.getListaProdutos().get(i).getCategoria()).equals(categoriaNormalizada)) {
+				catalogo.getListaProdutos().get(i).renderizarProduto();
 				System.out.println();
 			}
 		}
@@ -498,7 +510,7 @@ public class Gerenciador {
 		scanner.nextLine();
 
 		try {
-			ProdutoAbstrato produto = estoque.buscarProduto(codigo);
+			ProdutoAbstrato produto = catalogo.buscarProduto(codigo);
 			if (produto == null) {
 				throw new ProdutoNaoEncontradoException("Produto não encontrado");
 			}
@@ -628,6 +640,7 @@ public class Gerenciador {
 
 	private void salvarDados() {
 		System.out.println("\n=== SALVAR DADOS ===");
+		persistencia.salvarCatalogo(catalogo.getListaProdutos(), "dados/catalogo.csv");
 		persistencia.salvarProdutos(estoque.getListaProdutos(), "dados/produtos.csv");
 		persistencia.salvarClientes(clientes, "dados/clientes.csv");
 		persistencia.salvarPedidos(historicoVendas, "dados/pedidos.csv");
@@ -637,16 +650,25 @@ public class Gerenciador {
 
 	private void carregarDados() {
 		System.out.println("\n=== CARREGAR DADOS ===");
-		ArrayList<ProdutoAbstrato> produtos = persistencia.carregarProdutos("dados/produtos.csv");
+		ArrayList<ProdutoAbstrato> catalogoProdutos = persistencia.carregarCatalogo("dados/catalogo.csv");
+		ArrayList<ProdutoAbstrato> estoqueProdutos = persistencia.carregarProdutos("dados/produtos.csv");
 		ArrayList<Cliente> clientesCarregados = persistencia.carregarClientes("dados/clientes.csv");
-		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("dados/pedidos.csv", produtos, clientesCarregados);
-		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("dados/reposicoes.csv", produtos);
+		ArrayList<Pedido> pedidos = persistencia.carregarPedidos("dados/pedidos.csv", catalogoProdutos, clientesCarregados);
+		ArrayList<Reposicao> reposicoes = persistencia.carregarReposicoes("dados/reposicoes.csv", catalogoProdutos);
 
-		for (ProdutoAbstrato p : produtos) {
+		for (ProdutoAbstrato p : catalogoProdutos) {
+			try {
+				catalogo.adicionarProduto(p);
+			} catch (CodigoDuplicadoException e) {
+				System.out.println("Erro ao carregar catálogo: " + e.getMessage());
+			}
+		}
+
+		for (ProdutoAbstrato p : estoqueProdutos) {
 			try {
 				estoque.adicionarProduto(p);
 			} catch (CodigoDuplicadoException e) {
-				System.out.println("Erro ao carregar produto: " + e.getMessage());
+				System.out.println("Erro ao carregar estoque: " + e.getMessage());
 			}
 		}
 		this.clientes = clientesCarregados;

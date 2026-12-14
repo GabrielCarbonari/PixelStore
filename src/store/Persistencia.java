@@ -103,6 +103,89 @@ public class Persistencia {
 		return produtos;
 	}
 
+	public void salvarCatalogo(ArrayList<ProdutoAbstrato> produtos, String arquivo) {
+		garantirPastaExiste(arquivo);
+		BufferedWriter writer = null;
+		try {
+			writer = new BufferedWriter(new FileWriter(arquivo));
+			for (ProdutoAbstrato p : produtos) {
+				String linha = p.getTipoProduto() + "," +
+					p.getNome() + "," +
+					p.getCategoria() + "," +
+					p.getPreco() + "," +
+					p.getCodigoProduto() + "," +
+					p.getQuantidade() + "," +
+					p.getTemVenda() + "," +
+					p.getAtributo();
+				writer.write(linha);
+				writer.newLine();
+			}
+			writer.close();
+		} catch (IOException e) {
+			System.out.println("Erro ao salvar catálogo: " + e.getMessage());
+		}
+	}
+
+	public ArrayList<ProdutoAbstrato> carregarCatalogo(String arquivo) {
+		ArrayList<ProdutoAbstrato> produtos = new ArrayList<>();
+		if (!new File(arquivo).exists()) {
+			return produtos;
+		}
+		BufferedReader reader = null;
+		try {
+			reader = new BufferedReader(new FileReader(arquivo));
+			String linha;
+			while ((linha = reader.readLine()) != null) {
+				String[] partes = linha.split(",");
+				if (partes.length < 7) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
+				}
+				ProdutoAbstrato p = null;
+				boolean temVenda = false;
+				try {
+					String tipo = partes[0];
+					String nome = partes[1];
+					String categoria = partes[2];
+					double preco = Double.parseDouble(partes[3]);
+					int codigo = Integer.parseInt(partes[4]);
+					int quantidade = Integer.parseInt(partes[5]);
+					temVenda = Boolean.parseBoolean(partes[6]);
+					String atributo = partes.length > 7 ? partes[7] : "";
+
+					switch (tipo) {
+						case "Jogo":
+							p = new Jogo(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "Console":
+							p = new Console(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "Acessorio":
+							p = new Acessorio(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "ActionFigure":
+							p = new ActionFigure(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+						case "Camiseta":
+							p = new Camiseta(nome, categoria, preco, codigo, quantidade, atributo);
+							break;
+					}
+				} catch (NumberFormatException e) {
+					System.out.println("Linha ignorada (formato inválido): " + linha);
+					continue;
+				}
+				if (p != null) {
+					p.setTemVenda(temVenda);
+					produtos.add(p);
+				}
+			}
+			reader.close();
+		} catch (IOException e) {
+			System.out.println("Erro ao carregar catálogo: " + e.getMessage());
+		}
+		return produtos;
+	}
+
 	public void salvarClientes(ArrayList<Cliente> clientes, String arquivo) {
 		garantirPastaExiste(arquivo);
 		BufferedWriter writer = null;

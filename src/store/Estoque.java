@@ -30,10 +30,6 @@ public class Estoque {
 	public void removerProduto(int codigo) {
 		for (int i = 0; i < listaProdutos.size(); i++) {
 			if (listaProdutos.get(i).getCodigoProduto() == codigo) {
-				if (listaProdutos.get(i).getTemVenda()) {
-					System.out.println("Erro: não é possível excluir produto que já foi vendido");
-					return;
-				}
 				listaProdutos.remove(i);
 				System.out.println("Produto removido do estoque!");
 				return;
@@ -92,15 +88,6 @@ public class Estoque {
 		}
 		if (!encontrou) {
 			System.out.println("Nenhum produto com estoque baixo");
-		}
-	}
-
-	public void marcarComoVendido(int codigo) {
-		for (int i = 0; i < listaProdutos.size(); i++) {
-			if (listaProdutos.get(i).getCodigoProduto() == codigo) {
-				listaProdutos.get(i).setTemVenda(true);
-				return;
-			}
 		}
 	}
 
